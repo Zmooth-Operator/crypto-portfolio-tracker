@@ -7,9 +7,9 @@ interface Portfolio {
 }
 
 interface Prices {
-  bitcoin: number;
-  ethereum: number;
-  solana: number;
+  bitcoin: { eur: number };
+  ethereum: { eur: number };
+  solana: { eur: number };
 }
 
 const myPortfolio: Portfolio = {
@@ -25,19 +25,39 @@ const getPrices = async (): Promise<Prices> => {
   return response.data;
 };
 
+const getBiggestPosition = (values: { [key: string]: number }): string => {
+  let biggest = "";
+  let highestValue = 0;
+
+  Object.entries(values).forEach(([coin, value]) => {
+    if (value > highestValue) {
+      highestValue = value;
+      biggest = coin;
+    }
+  });
+
+  return biggest;
+};
+
 const calculatePortfolio = async () => {
   const prices = await getPrices();
 
-  const btcValue = myPortfolio.bitcoin * prices.bitcoin.eur;
-  const ethValue = myPortfolio.ethereum * prices.ethereum.eur;
-  const solValue = myPortfolio.solana * prices.solana.eur;
-  const total = btcValue + ethValue + solValue;
+  const values = {
+    Bitcoin: myPortfolio.bitcoin * prices.bitcoin.eur,
+    Ethereum: myPortfolio.ethereum * prices.ethereum.eur,
+    Solana: myPortfolio.solana * prices.solana.eur,
+  };
+
+  const total = Object.values(values).reduce((sum, val) => sum + val, 0);
+  const biggest = getBiggestPosition(values);
 
   console.log("=== Portfolio Value ===");
-  console.log(`Bitcoin: €${btcValue.toFixed(2)}`);
-  console.log(`Ethereum: €${ethValue.toFixed(2)}`);
-  console.log(`Solana: €${solValue.toFixed(2)}`);
-  console.log(`Total: €${total.toFixed(2)}`);
+  Object.entries(values).forEach(([coin, value]) => {
+    const percentage = ((value / total) * 100).toFixed(1);
+    console.log(`${coin}: €${value.toFixed(2)} (${percentage}%)`);
+  });
+  console.log(`\nTotal: €${total.toFixed(2)}`);
+  console.log(`Biggest position: ${biggest}`);
 };
 
 calculatePortfolio();
